@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String       @id @default(uuid())
+  first_name    String
+  last_name     String
+  email         String       @unique
+  phone_number  String
+  password_hash String
+  user_type     String       // USER or ADMIN
+  is_active     Boolean      @default(true)
+  created_at    DateTime     @default(now())
+  updated_at    DateTime     @updatedAt
+
+  // Relations
+  friendshipsRequested Friendship[] @relation("Requester")
+  friendshipsReceived  Friendship[] @relation("Addressee")
+  messagesSent         Message[]    @relation("MessageSender")
+  messagesReceived     Message[]    @relation("MessageRecipient")
+  wallPostsAuthored    WallPost[]   @relation("WallPostAuthor")
+  wallPostsReceived    WallPost[]   @relation("WallPostOwner")
+  comments             Comment[]
+  likes                Like[]
+  testimonialsAuthored Testimonial[] @relation("TestimonialAuthor")
+  testimonialsReceived Testimonial[] @relation("TestimonialSubject")
+}
+
+model Friendship {
+  id           String   @id @default(uuid())
+  requester_id String
+  addressee_id String
+  status       String   // PENDING or ACCEPTED
+  created_at   DateTime @default(now())
+
+  requester    User     @relation("Requester", fields: [requester_id], references: [id])
+  addressee    User     @relation("Addressee", fields: [addressee_id], references: [id])
+
+  @@unique([requester_id, addressee_id])
+}
+
+model Message {
+  id           String   @id @default(uuid())
+  sender_id    String
+  recipient_id String
+  content      String
+  sent_at      DateTime @default(now())
+  read_at      DateTime?
+
+  sender       User     @relation("MessageSender", fields: [sender_id], references: [id])
+  recipient    User     @relation("MessageRecipient", fields: [recipient_id], references: [id])
+}
+
+model WallPost {
+  id            String   @id @default(uuid())
+  author_id     String
+  wall_owner_id String
+  content       String
+  created_at    DateTime @default(now())
+
+  author        User     @relation("WallPostAuthor", fields: [author_id], references: [id])
+  wall_owner    User     @relation("WallPostOwner", fields: [wall_owner_id], references: [id])
+  comments      Comment[]
+  likes         Like[]
+}
+
+model Comment {
+  id         String   @id @default(uuid())
+  post_id    String
+  author_id  String
+  content    String
+  created_at DateTime @default(now())
+
+  post       WallPost @relation(fields: [post_id], references: [id], onDelete: Cascade)
+  author     User     @relation(fields: [author_id], references: [id])
+}
+
+model Like {
+  id         String   @id @default(uuid())
+  post_id    String
+  user_id    String
+  created_at DateTime @default(now())
+
+  post       WallPost @relation(fields: [post_id], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [user_id], references: [id])
+
+  @@unique([post_id, user_id])
+}
+
+model Testimonial {
+  id         String   @id @default(uuid())
+  author_id  String
+  subject_id String
+  content    String
+  created_at DateTime @default(now())
+
+  author     User     @relation("TestimonialAuthor", fields: [author_id], references: [id])
+  subject    User     @relation("TestimonialSubject", fields: [subject_id], references: [id])
+}
